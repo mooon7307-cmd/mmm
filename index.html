@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>بوابة أركان الشفاء الإدارية</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        :root { --primary: #1a3a5f; --accent: #e67e22; --whatsapp: #25D366; --bg: #f0f2f5; }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background-color: var(--bg); margin: 0; padding: 0; }
+        
+        /* واجهة الاختيار */
+        #main-gateway { height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; background: linear-gradient(135deg, #1a3a5f 0%, #2c3e50 100%); color: white; }
+        .gate-card { background: white; color: #333; padding: 40px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); text-align: center; width: 90%; max-width: 500px; }
+        .gate-btn { display: block; width: 100%; padding: 20px; margin: 15px 0; border: none; border-radius: 12px; font-size: 18px; font-weight: bold; cursor: pointer; transition: 0.3s; text-decoration: none; }
+        .btn-orders { background: var(--accent); color: white; }
+        .btn-cash { background: var(--primary); color: white; }
+        .gate-btn:hover { transform: translateY(-3px); box-shadow: 0 5px 15px rgba(0,0,0,0.2); }
+
+        /* تنسيقات عامة للنظامين */
+        .system-container { display: none; padding: 20px; max-width: 1200px; margin: auto; }
+        .card { background: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        h2 { color: var(--primary); border-bottom: 2px solid #eee; padding-bottom: 10px; margin-top: 0; }
+        
+        .back-btn { background: #666; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; margin-bottom: 15px; }
+        
+        /* جداول ومدخلات */
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 15px; }
+        input, select { padding: 10px; border: 1px solid #ccc; border-radius: 6px; width: 100%; box-sizing: border-box; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 13px; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: center; }
+        th { background: var(--primary); color: white; }
+        
+        .sizes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 5px; background: #f9f9f9; padding: 10px; border-radius: 8px; }
+        .size-item { display: flex; flex-direction: column; align-items: center; font-size: 11px; }
+
+        .action-btn { background: var(--whatsapp); color: white; border: none; padding: 15px; border-radius: 8px; cursor: pointer; font-weight: bold; width: 100%; margin-top: 20px; font-size: 16px; }
+
+        /* منطقة الطباعة */
+        #pdf-export-area { display: none; }
+        .pdf-page { padding: 30px; font-family: 'Segoe UI'; }
+    </style>
+</head>
+<body>
+
+<div id="main-gateway">
+    <div class="gate-card">
+        <h1 style="margin-bottom:5px;">أركان الشفاء</h1>
+        <p style="color:#666; margin-bottom:30px;">اختر النظام المطلوب للبدء</p>
+        
+        <button class="gate-btn btn-orders" onclick="openSystem('orders-sys')">🛒 نظام طلبية بضاعة</button>
+        <button class="gate-btn btn-cash" onclick="openSystem('cash-sys')">💰 تقرير الصندوق اليومي</button>
+        
+        <p style="font-size: 12px; color: #999; margin-top: 20px;">الإدارة العامة - 2026</p>
+    </div>
+</div>
+
+<div id="orders-sys" class="system-container">
+    <button class="back-btn" onclick="goHome()">⬅ العودة للرئيسية</button>
+    <div class="card">
+        <h2>إدخال طلبية بضاعة</h2>
+        <form id="orderForm">
+            <div class="form-grid">
+                <div><label>رقم الصنف</label><input type="text" id="o-code" required></div>
+                <div><label>البيان</label><input type="text" id="o-desc" required></div>
+                <div><label>الوحدة</label><select id="o-unit"><option>درزن</option><option>حبة</option></select></div>
+            </div>
+            <div class="sizes-grid" id="o-sizes-inputs"></div>
+            <button type="submit" class="gate-btn btn-cash" style="padding:10px; margin-top:15px;">إضافة للجدول ✅</button>
+        </form>
+        <div style="overflow-x:auto;">
+            <table id="o-table">
+                <thead><tr id="o-header"><th>الصنف</th><th>البيان</th><th>الوحدة</th><th>الإجمالي</th><th>حذف</th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+        <button class="action-btn" onclick="exportOrdersPDF()">حفظ PDF وإرسال واتساب 📄</button>
+    </div>
+</div>
+
+<div id="cash-sys" class="system-container">
+    <button class="back-btn" onclick="goHome()">⬅ العودة للرئيسية</button>
+    <div class="card" style="max-width: 700px; margin: auto;">
+        <h2>تقرير الصندوق اليومي</h2>
+        <div style="background:#f9f9f9; padding:15px; border-radius:10px; margin-bottom:15px;">
+            <h4 style="margin:0 0 10px 0; color:var(--accent);">قسم النقدية (الكاش)</h4>
+            <div class="form-grid">
+                <div><label>المقبوضات</label><input type="number" id="c-now" value="0" oninput="calcCash()"></div>
+                <div><label>الرصيد السابق</label><input type="number" id="c-old" value="0" oninput="calcCash()"></div>
+            </div>
+        </div>
+        <div style="background:#f9f9f9; padding:15px; border-radius:10px; margin-bottom:15px;">
+            <h4 style="margin:0 0 10px 0; color:var(--accent);">قسم الشبكة (مدى)</h4>
+            <div class="form-grid">
+                <div><label>مقبوضات الشبكة</label><input type="number" id="n-now" value="0" oninput="calcCash()"></div>
+                <div><label>الرصيد السابق</label><input type="number" id="n-old" value="0" oninput="calcCash()"></div>
+            </div>
+        </div>
+        <div style="background:#fff2f2; padding:15px; border-radius:10px;">
+            <h4 style="margin:0 0 10px 0; color:red;">المصروفات اليومية</h4>
+            <input type="number" id="c-exp" value="0" oninput="calcCash()" style="border-color:red;">
+        </div>
+        <div style="background:var(--primary); color:white; padding:20px; border-radius:10px; margin-top:20px; text-align:center;">
+            <span style="font-size:18px;">الصافي النهائي (نقد + شبكة - مصروفات)</span><br>
+            <span id="final-total" style="font-size:32px; font-weight:bold;">0.00</span> ريال
+        </div>
+        <button class="action-btn" onclick="exportCashPDF()">حفظ تقرير الصندوق PDF 📄</button>
+    </div>
+</div>
+
+<div id="pdf-export-area">
+    <div id="pdf-content" class="pdf-page">
+        <div style="text-align:center; border-bottom:2px solid #000;">
+            <h1>مؤسسة أركان الشفاء</h1>
+            <h3 id="pdf-title">تقرير</h3>
+            <p>التاريخ: <span id="pdf-date"></span></p>
+        </div>
+        <div id="pdf-body"></div>
+    </div>
+</div>
+
+<script>
+    const MY_PHONE = "966576265589";
+    const sizes = ['18','20','22','24','26','28','30','S','M','L','XL','XXL','3XL','4XL'];
+    let ordersData = [];
+
+    // تنقل بين الأنظمة
+    function openSystem(sysId) {
+        document.getElementById('main-gateway').style.display = 'none';
+        document.getElementById(sysId).style.display = 'block';
+        if(sysId === 'orders-sys') initOrderSizes();
+    }
+    function goHome() {
+        location.reload(); // أسهل طريقة لتصفير البيانات والعودة
+    }
+
+    // منطق الطلبيات
+    function initOrderSizes() {
+        const container = document.getElementById('o-sizes-inputs');
+        const header = document.getElementById('o-header');
+        if(container.children.length > 0) return;
+        sizes.forEach(s => {
+            container.innerHTML += `<div class="size-item"><label>${s}</label><input type="number" id="sz-${s}" value="0"></div>`;
+            const th = document.createElement('th'); th.innerText = s;
+            header.insertBefore(th, header.children[3]);
+        });
+    }
+
+    document.getElementById('orderForm').onsubmit = (e) => {
+        e.preventDefault();
+        const item = {
+            code: document.getElementById('o-code').value,
+            desc: document.getElementById('o-desc').value,
+            unit: document.getElementById('o-unit').value,
+            qs: {}
+        };
+        sizes.forEach(s => item.qs[s] = parseInt(document.getElementById(`sz-${s}`).value) || 0);
+        ordersData.push(item);
+        renderOrderTable();
+        e.target.reset();
+        sizes.forEach(s => document.getElementById(`sz-${s}`).value = 0);
+    };
+
+    function renderOrderTable() {
+        const tbody = document.querySelector('#o-table tbody');
+        tbody.innerHTML = "";
+        ordersData.forEach((item, idx) => {
+            let total = Object.values(item.qs).reduce((a, b) => a + b, 0);
+            let row = `<tr><td>${item.code}</td><td>${item.desc}</td><td>${item.unit}</td>`;
+            sizes.forEach(s => row += `<td>${item.qs[s]}</td>`);
+            row += `<td>${total}</td><td><button onclick="ordersData.splice(${idx},1);renderOrderTable()">X</button></td></tr>`;
+            tbody.innerHTML += row;
+        });
+    }
+
+    // منطق الصندوق
+    function calcCash() {
+        const v = id => parseFloat(document.getElementById(id).value) || 0;
+        const total = (v('c-now') + v('c-old') + v('n-now') + v('n-old')) - v('c-exp');
+        document.getElementById('final-total').innerText = total.toFixed(2);
+    }
+
+    // تصدير PDF
+    function exportOrdersPDF() {
+        if(ordersData.length === 0) return alert("الجدول فارغ");
+        document.getElementById('pdf-title').innerText = "طلب بضاعة رسمي";
+        let html = `<table border="1" style="width:100%; border-collapse:collapse; margin-top:20px;"><thead><tr><th>الصنف</th><th>البيان</th>`;
+        sizes.forEach(s => html += `<th>${s}</th>`);
+        html += `<th>الإجمالي</th></tr></thead><tbody>`;
+        ordersData.forEach(item => {
+            html += `<tr><td>${item.code}</td><td>${item.desc}</td>`;
+            sizes.forEach(s => html += `<td>${item.qs[s]}</td>`);
+            html += `<td>${Object.values(item.qs).reduce((a, b) => a + b, 0)}</td></tr>`;
+        });
+        html += `</tbody></table>`;
+        savePDF(html, "طلبية_بضاعة");
+    }
+
+    function exportCashPDF() {
+        document.getElementById('pdf-title').innerText = "تقرير الصندوق اليومي";
+        const v = id => document.getElementById(id).value || 0;
+        const net = document.getElementById('final-total').innerText;
+        let html = `
+            <table border="1" style="width:100%; border-collapse:collapse; margin-top:20px; font-size:18px;">
+                <tr><td style="background:#eee; width:50%;">مجموع النقدية الحالية</td><td>${v('c-now')}</td></tr>
+                <tr><td style="background:#eee;">الرصيد السابق (نقد)</td><td>${v('c-old')}</td></tr>
+                <tr><td style="background:#eee;">مقبوضات الشبكة</td><td>${v('n-now')}</td></tr>
+                <tr><td style="background:#eee;">الرصيد السابق (شبكة)</td><td>${v('n-old')}</td></tr>
+                <tr style="color:red;"><td style="background:#eee;">إجمالي المصروفات</td><td>${v('c-exp')}</td></tr>
+                <tr style="background:var(--primary); color:white; font-size:24px;"><td>الصافي النهائي</td><td>${net} ريال</td></tr>
+            </table>`;
+        savePDF(html, "تقرير_الصندوق");
+    }
+
+    function savePDF(content, fileName) {
+        document.getElementById('pdf-date').innerText = new Date().toLocaleDateString('ar-SA');
+        document.getElementById('pdf-body').innerHTML = content;
+        const el = document.getElementById('pdf-export-area');
+        el.style.display = 'block';
+        html2pdf().from(el).set({ margin: 10, filename: fileName+'.pdf', jsPDF: { orientation: 'landscape' } }).save().then(() => {
+            el.style.display = 'none';
+            window.open(`https://wa.me/${MY_PHONE}?text=`+encodeURIComponent(`تم إرسال ${fileName} (مرفق PDF).`), '_blank');
+        });
+    }
+</script>
+
+</body>
+</html>
